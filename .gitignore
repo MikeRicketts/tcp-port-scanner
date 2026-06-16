@@ -1,33 +1,27 @@
-# Binaries and executables
+# Binaries and build output
+bin/
+dist/
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
-go-port-scout
 
-# Test binary, built with 'go test -c'
+# Test & coverage artifacts
 *.test
-
-# Output of the go coverage tool
 *.out
+coverage.*
 
 # Go workspace file
 go.work
+go.work.sum
 
-# IDE specific files
+# IDE / editor
 .idea/
 .vscode/
 *.swp
 *.swo
 .DS_Store
-
-# Dependency directories (remove the comment below if you're using go.mod)
-# vendor/
-
-# Binary output directory
-bin/
-dist/
 
 # Environment files
 .env

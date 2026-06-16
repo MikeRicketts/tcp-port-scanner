@@ -1,87 +1,84 @@
 # Port Scanner
 
-A fast, concurrent port scanner written in Go with both CLI and web interface support.
+A fast, concurrent **TCP connect** port scanner in Go — CLI + web UI, standard
+library only.
+
+> ⚠️ Only scan hosts you own or are authorized to test.
 
 ## Features
 
-- **Fast concurrent scanning** with configurable concurrency limits
-- **CLI interface** for quick command-line scanning
-- **Web interface** with modern UI for interactive scanning
-- **Service detection** for common well-known ports
-- **JSON output** support for programmatic use
-- **Progress tracking** with real-time updates
-- **Graceful shutdown** handling
+- Concurrent worker pool with per-connection timeouts, fully cancelable.
+- Port ranges (`1-1024`), lists (`22,80,443`), mixes, or a `-top` common-ports preset.
+- Open / closed / filtered classification + optional passive banner grab.
+- **Watch mode** — re-scan on an interval and report only what changed (ports
+  that opened or closed since the last pass).
+- Text or JSON output, to stdout or a file.
+- Web UI with real-time progress over Server-Sent Events; accessible (ARIA tabs,
+  live regions, dark mode, reduced-motion, keyboard nav).
 
-## Project Structure
+## Build
 
-The code has been logically separated into the following files:
-
-- **`main.go`** - Entry point and CLI logic
-- **`models.go`** - Data structures and types (ScanRequest, PortInfo, ScanResponse, CommonPorts)
-- **`validation.go`** - Input validation functions
-- **`scanner.go`** - Core port scanning logic
-- **`web.go`** - Web interface and HTTP handlers
-
-## Usage
-
-### CLI Mode
+Requires Go 1.23+.
 
 ```bash
-# Quick scan
-./scanner example.com
-
-# Detailed scan with custom parameters
-./scanner -host 192.168.1.1 -start 1 -end 1000 -concurrent 200 -timeout 1000
-
-# JSON output
-./scanner -host 127.0.0.1 -start 80 -end 90 -json
-
-# Quiet mode (no progress output)
-./scanner -host 127.0.0.1 -start 80 -end 90 -quiet
+go build -o bin/portscan ./cmd/portscan   # or: make build
 ```
 
-### Web Interface
+## CLI
 
 ```bash
-# Start web server
-./scanner -web
+portscan 127.0.0.1                                    # default ports 1-1024
+portscan -host example.com -ports 22,80,443 -banner
+portscan -host 10.0.0.1 -top -format json -o scan.json
+portscan -host 10.0.0.1 -top -watch 30s              # monitor for changes
+portscan -web -addr 127.0.0.1:8080                   # web UI
 ```
 
-Then open http://localhost:8080 in your browser.
+In watch mode the first pass prints a baseline, then each interval prints only
+transitions (`+ 8080 opened`, `- 443 closed`) until you `Ctrl+C`. With
+`-format json` it emits one NDJSON object per pass.
 
-## Command Line Options
+| Flag | Default | Description |
+|------|---------|-------------|
+| `-host` | — | Target (IP/hostname); also accepted positionally |
+| `-ports` | — | `22,80,443` or `1-1024`; overrides `-start`/`-end` |
+| `-start` / `-end` | `1` / `1024` | Range bounds |
+| `-top` | `false` | Scan curated common ports |
+| `-concurrent` | `100` | Max simultaneous connections (cap 2048) |
+| `-timeout` | `500` | Per-connection timeout (ms) |
+| `-banner` | `false` | Passive banner grab on open ports |
+| `-format` | `text` | `text` or `json` |
+| `-o` | — | Write output to a file |
+| `-watch` | `0` | Re-scan on this interval (e.g. `30s`) and report changes |
+| `-quiet` | `false` | Suppress progress (stderr) |
+| `-web` / `-addr` | `false` / `127.0.0.1:8080` | Web UI + listen address |
 
-- `-web` - Run in web interface mode
-- `-host` - Target host to scan (IP or domain)
-- `-start` - Starting port (default: 1)
-- `-end` - Ending port (default: 1024)
-- `-concurrent` - Maximum concurrent connections (default: 100)
-- `-timeout` - Connection timeout in milliseconds (default: 500)
-- `-json` - Output in JSON format
-- `-quiet` - Suppress progress output
+Progress goes to stderr, so stdout stays pipeable: `portscan host -top -format json | jq .`
 
-## Examples
+## Web API
+
+`GET /api/scan?host=…&{ports=…|top=1|start=&end=…}&concurrent=…&timeout=…&banner=1`
+streams SSE `progress` / `open` / `done` / `error` events.
+
+## Docker
 
 ```bash
-# Scan common ports on localhost
-./scanner 127.0.0.1
-
-# Scan a specific range with high concurrency
-./scanner -host 192.168.1.1 -start 1 -end 65535 -concurrent 500
-
-# Quick web interface
-./scanner -web
+docker build -t portscan .
+docker run --rm -p 8080:8080 portscan        # web UI
+docker run --rm portscan -host 1.1.1.1 -top  # one-off scan
 ```
 
-## Building
+## Layout
 
-```bash
-go build -o scanner
+```
+cmd/portscan/      CLI, flag parsing, output
+internal/scanner/  engine, port/host parsing, service names
+internal/web/      HTTP handlers + embedded UI (//go:embed)
 ```
 
-## Dependencies
-
-- Go 1.23 or later
-- Standard library only (no external dependencies)
+`make check` runs gofmt + vet + tests (also CI). It's a TCP connect scan, so no
+privileges needed: open = handshake completes, closed = refused, filtered = timeout.
 
 ## License
+
+[MIT](LICENSE)
