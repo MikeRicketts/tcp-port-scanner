@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Port Scanner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <h1>Port Scanner</h1>
+  </header>
+
+  <main id="main">
+    <section class="card" aria-labelledby="form-heading">
+      <h2 id="form-heading" class="visually-hidden">Scan configuration</h2>
+      <form id="scanForm" novalidate>
+        <div class="form-group">
+          <label for="host">Host (IP or domain)</label>
+          <input type="text" id="host" name="host" required autocomplete="off"
+                 placeholder="example.com or 192.168.1.1"
+                 aria-describedby="host-hint">
+          <p id="host-hint" class="hint">Single-label names like <code>localhost</code> are allowed.</p>
+        </div>
+
+        <fieldset class="form-group">
+          <legend>Ports to scan</legend>
+          <div class="radio-row">
+            <label class="radio"><input type="radio" name="portMode" value="range" checked> Range</label>
+            <label class="radio"><input type="radio" name="portMode" value="list"> List</label>
+            <label class="radio"><input type="radio" name="portMode" value="top"> Common ports</label>
+          </div>
+
+          <div id="rangeFields" class="port-fields">
+            <div class="field">
+              <label for="startPort">Start port</label>
+              <input type="number" id="startPort" name="startPort" min="1" max="65535" value="1">
+            </div>
+            <div class="field">
+              <label for="endPort">End port</label>
+              <input type="number" id="endPort" name="endPort" min="1" max="65535" value="1024">
+            </div>
+          </div>
+
+          <div id="listFields" class="port-fields" hidden>
+            <div class="field field-wide">
+              <label for="portsSpec">Port list</label>
+              <input type="text" id="portsSpec" name="portsSpec" autocomplete="off"
+                     placeholder="22,80,443,8000-8100" aria-describedby="ports-hint">
+              <p id="ports-hint" class="hint">Comma-separated ports and ranges.</p>
+            </div>
+          </div>
+
+          <p id="topFields" class="hint" hidden>Scans a curated list of ~60 common service ports.</p>
+        </fieldset>
+
+        <div class="form-group two-col">
+          <div class="field">
+            <label for="maxConcurrent">Max concurrent connections</label>
+            <input type="number" id="maxConcurrent" name="maxConcurrent" min="1" max="2048" value="100">
+          </div>
+          <div class="field">
+            <label for="timeoutMs">Connection timeout (ms)</label>
+            <input type="number" id="timeoutMs" name="timeoutMs" min="50" max="10000" value="500">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox">
+            <input type="checkbox" id="banner" name="banner">
+            Attempt banner grab on open ports
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="scanButton" class="btn btn-primary">Start scan</button>
+          <button type="button" id="cancelButton" class="btn btn-secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="results" class="card" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading">Scan results</h2>
+
+      <div class="progress" id="progressWrap" hidden>
+        <div class="progress-bar" id="progressBar" role="progressbar"
+             aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="progress-fill" id="progressFill"></span>
+        </div>
+        <span class="progress-text" id="progressText">0%</span>
+      </div>
+
+      <p id="scanSummary" class="summary" role="status" aria-live="polite"></p>
+
+      <div class="tabs">
+        <div class="tablist" role="tablist" aria-label="Result views">
+          <button class="tab" id="tab-table" role="tab" aria-selected="true"
+                  aria-controls="panel-table">Table</button>
+          <button class="tab" id="tab-json" role="tab" aria-selected="false"
+                  aria-controls="panel-json" tabindex="-1">JSON</button>
+        </div>
+
+        <div id="panel-table" class="tabpanel" role="tabpanel" aria-labelledby="tab-table">
+          <table id="portsTable">
+            <caption class="visually-hidden">Open ports discovered by the scan</caption>
+            <thead>
+              <tr><th scope="col">Port</th><th scope="col">Service</th><th scope="col">State</th><th scope="col">Banner</th></tr>
+            </thead>
+            <tbody id="portsTableBody"></tbody>
+          </table>
+          <p id="noPortsMessage" class="empty" hidden>No open ports found.</p>
+        </div>
+
+        <div id="panel-json" class="tabpanel" role="tabpanel" aria-labelledby="tab-json" hidden>
+          <pre id="resultsJson" tabindex="0"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Port Scanner &mdash; a Go application. Scan only hosts you are authorized to test.</p>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
