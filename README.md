@@ -3,7 +3,7 @@
 A fast, concurrent **TCP connect** port scanner in Go — CLI + web UI, standard
 library only.
 
-> ⚠️ Only scan hosts you own or are authorized to test.
+> Only scan hosts you own or are authorized to test.
 
 ## Features
 
